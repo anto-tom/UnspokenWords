@@ -43,21 +43,17 @@
   .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .thumb { width: 58px; height: 58px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
 
-  /* Flashcard */
-  .flash-box { min-height: 190px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 1.25rem; cursor: pointer; user-select: none; }
+  .flash-box { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 1.25rem; cursor: pointer; user-select: none; }
 
-  /* Bottom Nav */
   nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 4px; z-index: 30; }
   nav button { background: none; border: none; color: var(--muted); font-size: .75rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 10px; cursor: pointer; }
   nav button.active { color: var(--accent); }
 
-  /* Modals */
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
   .modal-bg.open { display: flex; }
   .modal { background: var(--card); border-radius: 18px; width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; padding: 18px; }
   canvas { width: 100%; border-radius: 12px; border: 1px solid var(--border); }
 
-  /* Lock Screen */
   #lockScreen { position: fixed; inset: 0; background: var(--bg); z-index: 200; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
   #lockScreen.open { display: flex; }
 </style>
@@ -82,7 +78,6 @@
 </header>
 
 <main>
-  <!-- JOURNAL & CREATIVE EDITOR -->
   <section id="view-journal" class="view active">
     <div class="row" style="margin-top:0;margin-bottom:12px;">
       <input id="searchBox" placeholder="Search entries, tags..." oninput="renderList()" style="flex:1;" />
@@ -99,7 +94,6 @@
     <div id="poemList"></div>
   </section>
 
-  <!-- FLASHCARDS -->
   <section id="view-cards" class="view">
     <div class="card flash-box hand" onclick="flipCard()">
       <span id="flashText">No flashcards yet. Add one below!</span>
@@ -112,13 +106,14 @@
     </div>
     <div class="card">
       <div style="font-weight:700;margin-bottom:8px;">Add Reminder Card</div>
-      <input id="cardFront" placeholder="Front (reminder, quote, spark...)" style="margin-bottom:8px;" />
-      <input id="cardBack" placeholder="Back (optional note)" style="margin-bottom:10px;" />
+      <input id="cardFront" placeholder="Front (birthday, reminder, quote...)" style="margin-bottom:8px;" />
+      <input id="cardBack" placeholder="Back (optional note)" style="margin-bottom:8px;" />
+      <label style="font-size:.82rem;color:var(--muted);">Date (optional — sends 9:00 AM reminder)</label>
+      <input id="cardDate" type="date" style="margin:4px 0 10px;" />
       <button class="btn" onclick="addCard()">+ Add Card</button>
     </div>
   </section>
 
-  <!-- PROFILE & SETTINGS -->
   <section id="view-profile" class="view">
     <div class="card" style="text-align:center;">
       <img id="profAvatar" class="avatar-sm" style="width:84px;height:84px;margin-bottom:10px;" src="" alt=""><br>
@@ -147,7 +142,6 @@
   </section>
 </main>
 
-<!-- EDITOR MODAL -->
 <div class="modal-bg" id="editorModal">
   <div class="modal">
     <input id="edTitle" class="hand" placeholder="Title..." style="font-size:1.3rem;font-weight:700;margin-bottom:8px;" />
@@ -180,7 +174,6 @@
   </div>
 </div>
 
-<!-- POEM CARD MODAL -->
 <div class="modal-bg" id="cardModal">
   <div class="modal">
     <div style="font-weight:700;margin-bottom:10px;">Poem Card Preview</div>
@@ -325,26 +318,41 @@ function openPoemCard() {
   img.onerror = () => { ctx.fillStyle = '#f7ecda'; ctx.fillRect(0,0,1080,1920); drawText(false); };
   img.src = state.template || 'poem_template.jpg';
 }
-function downloadPoem(fmt) {
-  const a = document.createElement('a');
-  a.download = `unspoken_poem.${fmt==='jpeg'?'jpg':'png'}`;
-  a.href = document.getElementById('poemCanvas').toDataURL('image/'+fmt, 0.95);
-  a.click();
+async function downloadPoem(fmt) {
+  const canvas = document.getElementById('poemCanvas');
+  const ext = fmt === 'jpeg' ? 'jpg' : 'png';
+  const fileName = `unspoken_poem_${Date.now()}.${ext}`;
+  const dataUrl = canvas.toDataURL('image/' + fmt, 0.95);
+  if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
+    try {
+      const { Filesystem, Share } = window.Capacitor.Plugins;
+      const saved = await Filesystem.writeFile({ path: fileName, data: dataUrl.split(',')[1], directory: 'CACHE' });
+      await Share.share({ title: 'Unspoken Words Poem', url: saved.uri, dialogTitle: 'Save or share poem card' });
+      return;
+    } catch (e) { alert('Could not share image: ' + e.message); return; }
+  }
+  const a = document.createElement('a'); a.download = fileName; a.href = dataUrl; a.click();
 }
 function renderCards() {
   const el = document.getElementById('flashText');
   if (!state.cards.length) { el.textContent = 'No flashcards yet. Add one below!'; return; }
   cardIdx = (cardIdx + state.cards.length) % state.cards.length;
   const c = state.cards[cardIdx];
-  el.textContent = cardBack ? (c.back || '(No back note)') : c.front;
+  const dateLine = c.date ? `<div style="font-size:.82rem;color:var(--accent);margin-bottom:8px;">📅 ${new Date(c.date+'T00:00:00').toLocaleDateString()}</div>` : '';
+  el.innerHTML = dateLine + (cardBack ? (c.back || '(No back note)') : c.front);
 }
 function flipCard() { if (!state.cards.length) return; cardBack = !cardBack; renderCards(); }
 function moveCard(d) { if (!state.cards.length) return; cardIdx += d; cardBack = false; renderCards(); }
-function addCard() {
+async function addCard() {
   const f = document.getElementById('cardFront').value.trim(); if (!f) return;
-  state.cards.push({ front: f, back: document.getElementById('cardBack').value.trim() });
-  document.getElementById('cardFront').value = ''; document.getElementById('cardBack').value = '';
+  const d = document.getElementById('cardDate').value;
+  const b = document.getElementById('cardBack').value.trim();
+  state.cards.push({ front: f, back: b, date: d });
+  document.getElementById('cardFront').value = '';
+  document.getElementById('cardBack').value = '';
+  document.getElementById('cardDate').value = '';
   cardIdx = state.cards.length - 1; cardBack = false; saveState(); renderCards();
+  if (d) await scheduleDateReminder(f, d);
 }
 function deleteCard() { if (!state.cards.length) return; state.cards.splice(cardIdx, 1); cardIdx = 0; saveState(); renderCards(); }
 function handleProfilePic(ev) {
@@ -390,7 +398,40 @@ function unlockApp() {
   if (document.getElementById('lockPinInput').value === state.pin) document.getElementById('lockScreen').classList.remove('open');
   else document.getElementById('lockErr').textContent = 'Incorrect PIN';
 }
+async function setupDailyNotification() {
+  const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+  if (!LN) return;
+  try {
+    const perm = await LN.requestPermissions();
+    if (perm.display !== 'granted') return;
+    await LN.schedule({
+      notifications: [{
+        id: 1001,
+        title: 'Unspoken Words',
+        body: 'Log something today or write a poem ~tom',
+        schedule: { on: { hour: 20, minute: 0 }, repeats: true, allowWhileIdle: true }
+      }]
+    });
+  } catch (e) {}
+}
+async function scheduleDateReminder(text, dateStr) {
+  const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+  if (!LN) return;
+  try {
+    const dt = new Date(dateStr + 'T09:00:00');
+    if (dt <= new Date()) return;
+    await LN.schedule({
+      notifications: [{
+        id: Math.floor(Date.now() / 1000) % 100000,
+        title: 'Unspoken Words Reminder',
+        body: text,
+        schedule: { at: dt, allowWhileIdle: true }
+      }]
+    });
+  } catch (e) {}
+}
 applyUI();
+setupDailyNotification();
 if (state.pin) document.getElementById('lockScreen').classList.add('open');
 </script>
 </body>
