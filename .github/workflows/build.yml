@@ -29,7 +29,7 @@ jobs:
           cp index.html poem_template.jpg www/
           cp icon.png resources/icon.png
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @capacitor/filesystem @capacitor/share
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @capacitor/filesystem@6 @capacitor/share
           npm install -D @capacitor/assets
           npx cap init "Unspoken Words" "com.unspokenwords.journal" --web-dir=www
           npx cap add android
