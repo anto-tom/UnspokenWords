@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Unspoken Words ~tom</title>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f2e9; --card: #fffcf6; --input: #f1ebe0;
+    --text: #342e28; --muted: #807466; --accent: #9c6644; --border: #ded4c6;
+  }
+  body.dark {
+    --bg: #18181b; --card: #222226; --input: #2e2e34;
+    --text: #eee8de; --muted: #a59e94; --accent: #d4a373; --border: #3e3e44;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', 'Noto Sans Tamil', sans-serif; min-height: 100vh; padding-bottom: 76px; transition: background .2s, color .2s; }
+  .hand { font-family: 'Kalam', 'Noto Sans Tamil', cursive; }
+  .tamil { font-family: 'Noto Sans Tamil', 'Inter', sans-serif; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+  .brand { font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+  .hdr-right { display: flex; align-items: center; gap: 10px; }
+  .icon-btn { background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; font-size: .85rem; cursor: pointer; }
+  .avatar-sm { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); cursor: pointer; }
+
+  main { max-width: 720px; margin: 0 auto; padding: 14px; }
+  .view { display: none; } .view.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+
+  input, textarea, select { width: 100%; background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: .95rem; font-family: inherit; outline: none; }
+  textarea { resize: vertical; min-height: 150px; line-height: 1.65; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .btn { background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: .9rem; cursor: pointer; }
+  .btn-sec { background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: .85rem; cursor: pointer; }
+  .chip { background: var(--input); color: var(--muted); padding: 3px 9px; border-radius: 99px; font-size: .75rem; font-weight: 600; }
+
+  .entry-item { cursor: pointer; }
+  .entry-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+  .entry-meta { font-size: .78rem; color: var(--muted); margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+  .entry-preview { font-size: .9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .thumb { width: 58px; height: 58px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+
+  /* Flashcard */
+  .flash-box { min-height: 190px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 1.25rem; cursor: pointer; user-select: none; }
+
+  /* Bottom Nav */
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 4px; z-index: 30; }
+  nav button { background: none; border: none; color: var(--muted); font-size: .75rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 10px; cursor: pointer; }
+  nav button.active { color: var(--accent); }
+
+  /* Modals */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--card); border-radius: 18px; width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; padding: 18px; }
+  canvas { width: 100%; border-radius: 12px; border: 1px solid var(--border); }
+
+  /* Lock Screen */
+  #lockScreen { position: fixed; inset: 0; background: var(--bg); z-index: 200; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  #lockScreen.open { display: flex; }
+</style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <img id="lockAvatar" class="avatar-sm" style="width:88px;height:88px;margin-bottom:12px;" src="" alt="">
+  <div class="hand" style="font-size:1.7rem;color:var(--accent);" id="lockName">Thomas</div>
+  <div style="font-size:.9rem;color:var(--muted);margin-bottom:20px;" id="lockPen">~tom</div>
+  <input id="lockPinInput" type="password" inputmode="numeric" placeholder="Enter PIN" style="max-width:220px;text-align:center;font-size:1.2rem;margin-bottom:12px;" />
+  <button class="btn" onclick="unlockApp()">Unlock Journal</button>
+  <div id="lockErr" style="color:#c0392b;font-size:.85rem;margin-top:8px;"></div>
+</div>
+
+<header>
+  <div class="brand hand">Unspoken Words</div>
+  <div class="hdr-right">
+    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
+    <img id="hdrAvatar" class="avatar-sm" onclick="switchView('profile')" src="" alt="">
+  </div>
+</header>
+
+<main>
+  <!-- JOURNAL & CREATIVE EDITOR -->
+  <section id="view-journal" class="view active">
+    <div class="row" style="margin-top:0;margin-bottom:12px;">
+      <input id="searchBox" placeholder="Search entries, tags..." oninput="renderList()" style="flex:1;" />
+      <button class="btn" onclick="openEditor(null, false)">+ Entry</button>
+    </div>
+    <div id="journalList"></div>
+  </section>
+
+  <section id="view-creative" class="view">
+    <div class="row" style="margin-top:0;margin-bottom:12px;">
+      <input id="poemSearch" placeholder="Search poems & sparks..." oninput="renderList()" style="flex:1;" />
+      <button class="btn" onclick="openEditor(null, true)">+ Poem</button>
+    </div>
+    <div id="poemList"></div>
+  </section>
+
+  <!-- FLASHCARDS -->
+  <section id="view-cards" class="view">
+    <div class="card flash-box hand" onclick="flipCard()">
+      <span id="flashText">No flashcards yet. Add one below!</span>
+    </div>
+    <div class="row" style="justify-content:center;margin-bottom:16px;">
+      <button class="btn-sec" onclick="moveCard(-1)">◀ Prev</button>
+      <button class="btn-sec" onclick="flipCard()">Flip</button>
+      <button class="btn-sec" onclick="moveCard(1)">Next ▶</button>
+      <button class="btn-sec" onclick="deleteCard()">Delete</button>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px;">Add Reminder Card</div>
+      <input id="cardFront" placeholder="Front (reminder, quote, spark...)" style="margin-bottom:8px;" />
+      <input id="cardBack" placeholder="Back (optional note)" style="margin-bottom:10px;" />
+      <button class="btn" onclick="addCard()">+ Add Card</button>
+    </div>
+  </section>
+
+  <!-- PROFILE & SETTINGS -->
+  <section id="view-profile" class="view">
+    <div class="card" style="text-align:center;">
+      <img id="profAvatar" class="avatar-sm" style="width:84px;height:84px;margin-bottom:10px;" src="" alt=""><br>
+      <input type="file" id="picUpload" accept="image/*" style="display:none;" onchange="handleProfilePic(event)" />
+      <button class="btn-sec" onclick="document.getElementById('picUpload').click()">Upload Profile Picture</button>
+    </div>
+    <div class="card">
+      <label style="font-size:.82rem;color:var(--muted);">Your Name</label>
+      <input id="profName" style="margin:4px 0 10px;" />
+      <label style="font-size:.82rem;color:var(--muted);">Pen Name / Signature</label>
+      <input id="profPen" style="margin:4px 0 10px;" />
+      <label style="font-size:.82rem;color:var(--muted);">App Lock PIN (blank = off)</label>
+      <input id="profPin" type="password" inputmode="numeric" style="margin:4px 0 12px;" />
+      <button class="btn" onclick="saveProfile()">Save Profile</button>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px;">Backup & Restore</div>
+      <div class="row" style="margin-top:0;">
+        <button class="btn-sec" onclick="exportBackup()">Export JSON Backup</button>
+        <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackup(event)" />
+        <button class="btn-sec" onclick="document.getElementById('importFile').click()">Import Backup</button>
+      </div>
+      <div style="margin-top:12px;font-size:.82rem;color:var(--muted);">Poem Card Template (optional custom override):</div>
+      <input type="file" id="tplUpload" accept="image/*" style="margin-top:6px;" onchange="handleTemplateUpload(event)" />
+    </div>
+  </section>
+</main>
+
+<!-- EDITOR MODAL -->
+<div class="modal-bg" id="editorModal">
+  <div class="modal">
+    <input id="edTitle" class="hand" placeholder="Title..." style="font-size:1.3rem;font-weight:700;margin-bottom:8px;" />
+    <div class="row" style="margin-top:0;margin-bottom:8px;">
+      <select id="edMood" style="flex:1;">
+        <option>Calm</option><option>Inspired</option><option>Grateful</option>
+        <option>Reflective</option><option>Tired</option><option>Stressed</option><option>Hopeful</option>
+      </select>
+      <select id="edStatus" style="flex:1;display:none;">
+        <option>Spark</option><option>Draft</option><option>Finished</option>
+      </select>
+    </div>
+    <input id="edTags" placeholder="Tags (comma separated)" style="margin-bottom:8px;" />
+    <textarea id="edBody" class="hand" placeholder="Write your unspoken words..."></textarea>
+    <div class="thumbs" id="edThumbs"></div>
+    <div class="row">
+      <button class="btn-sec" onclick="toggleEditorFont()">EN / தமிழ்</button>
+      <button class="btn-sec" onclick="appendSig()">+ ~tom</button>
+      <input type="file" id="photoClip" accept="image/*" multiple style="display:none;" onchange="handlePhotoClip(event)" />
+      <button class="btn-sec" onclick="document.getElementById('photoClip').click()">+ Photo</button>
+      <button class="btn-sec" id="cardViewBtn" style="display:none;" onclick="openPoemCard()">Card View</button>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:14px;">
+      <button class="btn-sec" style="color:#c0392b;" onclick="deleteEntry()">Delete</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-sec" onclick="closeEditor()">Cancel</button>
+        <button class="btn" onclick="saveEntry()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- POEM CARD MODAL -->
+<div class="modal-bg" id="cardModal">
+  <div class="modal">
+    <div style="font-weight:700;margin-bottom:10px;">Poem Card Preview</div>
+    <canvas id="poemCanvas" width="1080" height="1920"></canvas>
+    <div class="row" style="justify-content:space-between;margin-top:12px;">
+      <button class="btn-sec" onclick="document.getElementById('cardModal').classList.remove('open')">Close</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="downloadPoem('png')">Save PNG</button>
+        <button class="btn" onclick="downloadPoem('jpeg')">Save JPG</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" data-v="journal" onclick="switchView('journal')"><span>📖</span>Journal</button>
+  <button data-v="creative" onclick="switchView('creative')"><span>✍️</span>Creative</button>
+  <button data-v="cards" onclick="switchView('cards')"><span>🗂️</span>Cards</button>
+  <button data-v="profile" onclick="switchView('profile')"><span>👤</span>Profile</button>
+</nav>
+
+<script>
+const KEY = 'unspoken_words_v2';
+let state = JSON.parse(localStorage.getItem(KEY) || 'null') || {
+  dark: false, name: 'Thomas', pen: '~tom', pin: '', avatar: '', template: '',
+  entries: [], cards: []
+};
+let editingId = null, editingPoem = false, edTamil = false, edPhotos = [];
+let cardIdx = 0, cardBack = false;
+
+function saveState() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function defaultAvatar() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); g.fillStyle = '#9c6644'; g.fillRect(0,0,128,128);
+  g.fillStyle = '#fff'; g.font = 'bold 58px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText((state.name||'T')[0].toUpperCase(), 64, 68);
+  return c.toDataURL('image/png');
+}
+function applyUI() {
+  document.body.classList.toggle('dark', state.dark);
+  document.getElementById('themeBtn').textContent = state.dark ? '☀️' : '🌙';
+  const av = state.avatar || defaultAvatar();
+  ['hdrAvatar','profAvatar','lockAvatar'].forEach(id => document.getElementById(id).src = av);
+  document.getElementById('lockName').textContent = state.name;
+  document.getElementById('lockPen').textContent = state.pen;
+  document.getElementById('profName').value = state.name;
+  document.getElementById('profPen').value = state.pen;
+  document.getElementById('profPin').value = state.pin;
+  renderList(); renderCards();
+}
+function toggleTheme() { state.dark = !state.dark; saveState(); applyUI(); }
+function switchView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+}
+function renderList() {
+  ['journal','creative'].forEach(type => {
+    const isPoem = type === 'creative';
+    const q = (document.getElementById(isPoem ? 'poemSearch' : 'searchBox').value || '').toLowerCase();
+    const list = state.entries.filter(e => e.isPoem === isPoem && ((e.title||'').toLowerCase().includes(q) || (e.body||'').toLowerCase().includes(q) || (e.tags||'').toLowerCase().includes(q)));
+    const box = document.getElementById(isPoem ? 'poemList' : 'journalList');
+    if (!list.length) { box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No ${isPoem?'poems':'entries'} yet. Tap + to start.</div>`; return; }
+    box.innerHTML = list.map(e => `
+      <div class="card entry-item" onclick="openEditor('${e.id}', ${isPoem})">
+        <div class="entry-title hand">${e.title || 'Untitled'}</div>
+        <div class="entry-meta"><span>${new Date(e.date).toLocaleDateString()}</span><span class="chip">${isPoem ? e.status : e.mood}</span></div>
+        <div class="entry-preview">${(e.body||'').replace(/</g,'&lt;')}</div>
+        ${(e.photos&&e.photos.length) ? `<div class="thumbs">${e.photos.map(p=>`<img class="thumb" src="${p}">`).join('')}</div>` : ''}
+      </div>
+    `).join('');
+  });
+}
+function openEditor(id, isPoem) {
+  editingId = id; editingPoem = isPoem;
+  const e = id ? state.entries.find(x => x.id === id) : null;
+  document.getElementById('edTitle').value = e ? e.title : '';
+  document.getElementById('edBody').value = e ? e.body : '';
+  document.getElementById('edMood').value = e ? e.mood : 'Calm';
+  document.getElementById('edStatus').value = e ? (e.status||'Spark') : 'Spark';
+  document.getElementById('edTags').value = e ? e.tags : '';
+  edPhotos = e && e.photos ? [...e.photos] : [];
+  document.getElementById('edStatus').style.display = isPoem ? 'block' : 'none';
+  document.getElementById('cardViewBtn').style.display = isPoem ? 'inline-block' : 'none';
+  renderThumbs();
+  document.getElementById('editorModal').classList.add('open');
+}
+function closeEditor() { document.getElementById('editorModal').classList.remove('open'); }
+function toggleEditorFont() {
+  edTamil = !edTamil;
+  const b = document.getElementById('edBody');
+  b.classList.toggle('hand', !edTamil); b.classList.toggle('tamil', edTamil);
+}
+function appendSig() { document.getElementById('edBody').value += `\n\n${state.pen}`; }
+function handlePhotoClip(ev) {
+  Array.from(ev.target.files).forEach(f => {
+    const r = new FileReader();
+    r.onload = () => { edPhotos.push(r.result); renderThumbs(); };
+    r.readAsDataURL(f);
+  });
+}
+function renderThumbs() {
+  document.getElementById('edThumbs').innerHTML = edPhotos.map((p,i) => `<img class="thumb" src="${p}" onclick="if(confirm('Remove photo?')){edPhotos.splice(${i},1);renderThumbs();}">`).join('');
+}
+function saveEntry() {
+  const obj = {
+    id: editingId || Date.now().toString(),
+    date: editingId ? (state.entries.find(x=>x.id===editingId)?.date || new Date().toISOString()) : new Date().toISOString(),
+    title: document.getElementById('edTitle').value.trim(),
+    body: document.getElementById('edBody').value,
+    mood: document.getElementById('edMood').value,
+    status: document.getElementById('edStatus').value,
+    tags: document.getElementById('edTags').value.trim(),
+    isPoem: editingPoem, photos: edPhotos
+  };
+  if (editingId) { const i = state.entries.findIndex(x=>x.id===editingId); state.entries[i] = obj; }
+  else state.entries.unshift(obj);
+  saveState(); renderList(); closeEditor();
+}
+function deleteEntry() {
+  if (!editingId || !confirm('Delete this entry?')) return;
+  state.entries = state.entries.filter(x => x.id !== editingId);
+  saveState(); renderList(); closeEditor();
+}
+function openPoemCard() {
+  const canvas = document.getElementById('poemCanvas'), ctx = canvas.getContext('2d');
+  const title = document.getElementById('edTitle').value.trim();
+  const body = document.getElementById('edBody').value;
+  const drawText = (hasTpl) => {
+    ctx.fillStyle = '#382c22'; ctx.textAlign = 'center';
+    const isTamil = /[\u0B80-\u0BFF]/.test(title + body);
+    const fontBase = isTamil ? 'Noto Sans Tamil' : 'Kalam';
+    const lines = ((title ? title + '\n\n' : '') + body).split('\n');
+    const lineH = 66, startY = Math.max(300, 740 - (lines.length * lineH) / 2);
+    ctx.font = `44px "${fontBase}", sans-serif`;
+    lines.forEach((ln, idx) => ctx.fillText(ln, 540, startY + idx * lineH, 860));
+    if (!hasTpl) { ctx.textAlign = 'right'; ctx.font = `italic 40px "Kalam", cursive`; ctx.fillText(state.pen, 960, 1740); }
+    document.getElementById('cardModal').classList.add('open');
+  };
+  const img = new Image();
+  img.onload = () => { ctx.drawImage(img, 0, 0, 1080, 1920); drawText(true); };
+  img.onerror = () => { ctx.fillStyle = '#f7ecda'; ctx.fillRect(0,0,1080,1920); drawText(false); };
+  img.src = state.template || 'poem_template.jpg';
+}
+function downloadPoem(fmt) {
+  const a = document.createElement('a');
+  a.download = `unspoken_poem.${fmt==='jpeg'?'jpg':'png'}`;
+  a.href = document.getElementById('poemCanvas').toDataURL('image/'+fmt, 0.95);
+  a.click();
+}
+function renderCards() {
+  const el = document.getElementById('flashText');
+  if (!state.cards.length) { el.textContent = 'No flashcards yet. Add one below!'; return; }
+  cardIdx = (cardIdx + state.cards.length) % state.cards.length;
+  const c = state.cards[cardIdx];
+  el.textContent = cardBack ? (c.back || '(No back note)') : c.front;
+}
+function flipCard() { if (!state.cards.length) return; cardBack = !cardBack; renderCards(); }
+function moveCard(d) { if (!state.cards.length) return; cardIdx += d; cardBack = false; renderCards(); }
+function addCard() {
+  const f = document.getElementById('cardFront').value.trim(); if (!f) return;
+  state.cards.push({ front: f, back: document.getElementById('cardBack').value.trim() });
+  document.getElementById('cardFront').value = ''; document.getElementById('cardBack').value = '';
+  cardIdx = state.cards.length - 1; cardBack = false; saveState(); renderCards();
+}
+function deleteCard() { if (!state.cards.length) return; state.cards.splice(cardIdx, 1); cardIdx = 0; saveState(); renderCards(); }
+function handleProfilePic(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(img.width, img.height);
+      const c = document.createElement('canvas'); c.width = c.height = 256;
+      c.getContext('2d').drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 256, 256);
+      state.avatar = c.toDataURL('image/jpeg', 0.88); saveState(); applyUI();
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+}
+function handleTemplateUpload(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { state.template = r.result; saveState(); alert('Poem template saved!'); };
+  r.readAsDataURL(f);
+}
+function saveProfile() {
+  state.name = document.getElementById('profName').value.trim() || 'Thomas';
+  state.pen = document.getElementById('profPen').value.trim() || '~tom';
+  state.pin = document.getElementById('profPin').value.trim();
+  saveState(); applyUI(); alert('Profile saved!');
+}
+function exportBackup() {
+  const a = document.createElement('a');
+  a.download = 'unspoken_words_backup.json';
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], {type:'application/json'}));
+  a.click();
+}
+function importBackup(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { state = JSON.parse(r.result); saveState(); applyUI(); alert('Restored!'); } catch { alert('Invalid backup file'); } };
+  r.readAsText(f);
+}
+function unlockApp() {
+  if (document.getElementById('lockPinInput').value === state.pin) document.getElementById('lockScreen').classList.remove('open');
+  else document.getElementById('lockErr').textContent = 'Incorrect PIN';
+}
+applyUI();
+if (state.pin) document.getElementById('lockScreen').classList.add('open');
+</script>
+</body>
+</html>
